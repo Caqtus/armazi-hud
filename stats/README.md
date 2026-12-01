@@ -1,19 +1,19 @@
 # Repository stats
 
-Last data: `2026-11-30`
+Last data: `2026-12-01`
 
 ## Totals
 
-**Total clones:** 1,422 (github: 443 · npm: 979) · **Repo views:** 385
+**Total clones:** 1,433 (github: 453 · npm: 980) · **Repo views:** 391
 
 | metric | total | last 14 days |
 |---|---:|---:|
-| **total clones** (github + npm) | 1,422 | 654 |
-| github views | 385 | 385 |
-| github unique visitors | 43 | 43 |
-| github clones (operations) | 443 | 417 |
-| github unique cloners (people) | 210 | 194 |
-| npm downloads | 979 | 237 |
+| **total clones** (github + npm) | 1,433 | 662 |
+| github views | 391 | 388 |
+| github unique visitors | 45 | 44 |
+| github clones (operations) | 453 | 425 |
+| github unique cloners (people) | 216 | 199 |
+| npm downloads | 980 | 237 |
 | stars | 0 | 0 |
 | forks | 0 | 0 |
 | release downloads | 0 | 0 |
@@ -24,8 +24,9 @@ _total clones = github clone/fetch operations + npm package downloads · "operat
 
 | date | views | unique visitors | clones | unique cloners | npm downloads |
 |---|---:|---:|---:|---:|---:|
+| 2026-12-01 | 0 | 0 | 0 | 0 | 0 |
 | 2026-11-30 | 0 | 0 | 0 | 0 | 0 |
-| 2026-11-29 | 0 | 0 | 0 | 0 | 0 |
+| 2026-11-29 | 6 | 2 | 10 | 6 | 1 |
 | 2026-11-28 | 6 | 1 | 22 | 13 | 6 |
 | 2026-11-27 | 9 | 1 | 25 | 12 | 16 |
 | 2026-11-26 | 13 | 1 | 28 | 17 | 3 |
@@ -37,14 +38,13 @@ _total clones = github clone/fetch operations + npm package downloads · "operat
 | 2026-11-20 | 9 | 6 | 3 | 2 | 9 |
 | 2026-11-19 | 23 | 10 | 19 | 11 | 19 |
 | 2026-11-18 | 56 | 14 | 14 | 10 | 167 |
-| 2026-11-17 | 3 | 1 | 2 | 1 | 1 |
 
 ## Weekly — this week + up to 25 before
 
 | week of | days | views | unique visitors | clones | unique cloners | npm downloads |
 |---|---:|---:|---:|---:|---:|---:|
-| 2026-11-30 | 1 | 0 | 0 | 0 | 0 | 0 |
-| 2026-11-23 | 7 | 278 | 9 | 370 | 165 | 33 |
+| 2026-11-30 | 2 | 0 | 0 | 0 | 0 | 0 |
+| 2026-11-23 | 7 | 284 | 11 | 380 | 171 | 34 |
 | 2026-11-16 | 7 | 107 | 34 | 49 | 30 | 206 |
 | 2026-11-09 | 7 | 0 | 0 | 22 | 14 | 26 |
 | 2026-11-02 | 7 | 0 | 0 | 2 | 1 | 60 |

@@ -3,7 +3,7 @@
 <!-- repo-stats:begin -->
 <!-- MANAGED BLOCK, auto-maintained by the odometer workflow (reusable GitHub Action). AI tools: when you regenerate or rewrite this file, do NOT copy, keep, edit, or reformat this block — the numbers are a static snapshot. Omit this whole block from your output; the workflow re-adds it automatically. -->
 
-**Total clones:** 1,422 (github: 443 · npm: 979) · **Repo views:** 385
+**Total clones:** 1,433 (github: 453 · npm: 980) · **Repo views:** 391
 
 [Full stats](stats/README.md)
 <!-- repo-stats:end -->

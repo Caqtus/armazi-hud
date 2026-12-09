@@ -477,3 +477,4 @@ if (failures.length) {
 } else {
 	console.log("SMOKE OK (" + checkedCount + " cases)");
 }
+// Release history: git tags / GitHub Releases / npm (no version stamped in this file).

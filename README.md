@@ -190,12 +190,37 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
-- **0.1.6** — README changelog rewritten: one short line per version.
-- **0.1.5** — GPU-impact warning block in README: HW-accel on/off behaviour, hidden-tab pause, reduced-motion tip, Windows-animations off-switch tip.
-- **0.1.4** — Optimized GPU 3D usage: low-resource static mode auto-detects HW acceleration off (software rendering) and drops all animations; animations pause on hidden tabs; `prefers-reduced-motion` honored.
-- **0.1.3** — Fixed the plugin on/off switch not responding: documented + verified bundle-selected wiring (card = bundle switch, row = component switch).
-- **0.1.2** — One-line npm install; version consistency across the package; `latest` moved here.
-- **0.1.1 / 0.1.0** — First public npm release: 16-file package, 12-case smoke suite, MIT.
+- **0.1.5** — **README-only release.** Compact, bullet-point GPU-usage
+  warning (HW-accel on/off behaviour, hidden-tab pause,
+  `prefers-reduced-motion`) plus the tip that switching off Chrome hardware
+  acceleration and/or Windows animations keeps GPU usage minimal. Version
+  standardised: `package.json` is now the single source of truth — the
+  tarball install example no longer pins a version. No code change from
+  0.1.4.
+- **0.1.4** — **GPU-comfort & software-render mode.** A one-time WebGL
+  renderer probe detects when the browser is in software rendering mode
+  (hardware acceleration off — SwiftShader / llvmpipe / "Basic Render
+  Driver") and switches the HUD to **fully static rendering**: the three
+  pulse animations (live dot, compaction bar, active-tool icon) are removed,
+  eliminating the HUD's only continuous compositor work. Also: all
+  animations pause while the tab is hidden, timer re-renders are skipped
+  then, and `prefers-reduced-motion` is honored. Verified live on Windows
+  10 + Chrome, both hardware-acceleration states. Tick interval unchanged
+  (1 s); no model-side changes, no new dependencies.
+- **0.1.3** — **Fixed: armazi-hud not responding to the plugin on/off
+  switch.** Root cause: the GUI only renders working switches for *selected*
+  bundles — an unselected (hand-wired) install had a silent no-op card switch
+  and no row switch at all. 0.1.3 documents the working wiring (bundle
+  selected + on by default — the same arrangement as the reference
+  **dsh-pocket** bundle), both working switches (card = bundle, row =
+  component), and the pnpm caveat (add/update/remove only — not toggling).
+  Both switches verified live, both directions, no restart, clean profile in
+  every state. No code change from 0.1.2 — the fix is the documented,
+  verified wiring.
+- **0.1.2** — npm one-line install; version consistency across the package;
+  `latest` tag moved here.
+- **0.1.1 / 0.1.0** — first public npm release (16-file package, 12-case
+  smoke suite, MIT).
 
 ## License
 

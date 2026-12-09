@@ -6,3 +6,4 @@ demo.stdout
 demo.stderr
 evidence-*.log
 backup/
+# armazi-hud repo - published npm package: armazi-hud (see README.md)

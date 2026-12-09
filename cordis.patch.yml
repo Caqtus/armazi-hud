@@ -6,3 +6,5 @@
 - insert:
     - id: armazi-hud
       name: armazi-hud
+
+<!-- armazi-hud - bundle patch; version history: git tags / GitHub Releases / npm (see README.md). -->

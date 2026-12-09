@@ -18,7 +18,19 @@ tools, zero dependencies, zero LLM cost.**
 
 By [Caqtus](https://github.com/Caqtus) · MIT · DSH 0.2.x (web platform)
 
-ეგაა. ეს სტრინგი სამუშაო სტრინგია და მალე წაიშლება
+> [!WARNING]
+> **GPU usage:** the HUD is pure browser-side presentation — **no model
+> calls, no token cost**. During a live run it draws a few small pulse
+> animations (live dot, compaction bar, active-tool icon); with browser
+> **hardware acceleration on** these are GPU-composited and cheap. If the
+> browser runs in **software rendering mode** (hardware acceleration off),
+> the HUD detects it once on load and switches to **fully static rendering**
+> — no animations, no animated layers. It also pauses all animations while
+> the tab is hidden and honors `prefers-reduced-motion`. Either way the
+> strip stays fully readable.
+>
+> *Tested on:* Windows 10 + Google Chrome — hardware acceleration on and
+> off, verified live in the DSH web GUI (2026-12-09).
 
 ## What it does
 
@@ -132,21 +144,11 @@ install step **selects and enables** it: no manual profile wiring.
 
 ### Command line
 
-Option 1:
 ```sh
 npm install armazi-hud                                # from npm (published)
-```
-Option 2:
-```sh
 dsh plugin add armazi-hud                             # DSH-native equivalent (same package)
-```
-Option 3:
-```sh
 dsh plugin add https://github.com/Caqtus/armazi-hud   # from GitHub
-```
-Option 4:
-```sh
-dsh plugin add /path/to/armazi-hud-0.1.3.tgz          # local tarball
+dsh plugin add /path/to/armazi-hud-0.1.4.tgz          # local tarball
 ```
 
 Any of these installs and selects the bundle in one step; reload the GUI
@@ -191,6 +193,16 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
+- **0.1.4** — **GPU-comfort & software-render mode.** A one-time WebGL
+  renderer probe detects when the browser is in software rendering mode
+  (hardware acceleration off — SwiftShader / llvmpipe / "Basic Render
+  Driver") and switches the HUD to **fully static rendering**: the three
+  pulse animations (live dot, compaction bar, active-tool icon) are removed,
+  eliminating the HUD's only continuous compositor work. Also: all
+  animations pause while the tab is hidden, timer re-renders are skipped
+  then, and `prefers-reduced-motion` is honored. Verified live on Windows
+  10 + Chrome, both hardware-acceleration states. Tick interval unchanged
+  (1 s); no model-side changes, no new dependencies.
 - **0.1.3** — **Fixed: armazi-hud not responding to the plugin on/off
   switch.** Root cause: the GUI only renders working switches for *selected*
   bundles — an unselected (hand-wired) install had a silent no-op card switch

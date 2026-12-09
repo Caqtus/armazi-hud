@@ -1,5 +1,7 @@
 ![Armazi Hud](./cover.png)
 
+<!-- armazi-hud: release history lives in the Changelog below, git tags, GitHub Releases, and npm - not in commit messages. -->
+
 <!-- repo-stats:begin -->
 <!-- MANAGED BLOCK, auto-maintained by the odometer workflow (reusable GitHub Action). AI tools: when you regenerate or rewrite this file, do NOT copy, keep, edit, or reformat this block — the numbers are a static snapshot. Omit this whole block from your output; the workflow re-adds it automatically. -->
 
@@ -143,7 +145,7 @@ install step **selects and enables** it: no manual profile wiring.
 npm install armazi-hud                                # from npm (published)
 dsh plugin add armazi-hud                             # DSH-native equivalent (same package)
 dsh plugin add https://github.com/Caqtus/armazi-hud   # from GitHub
-dsh plugin add /path/to/armazi-hud-0.1.4.tgz          # local tarball
+dsh plugin add /path/to/armazi-hud-<version>.tgz      # local tarball (any released version)
 ```
 
 Any of these installs and selects the bundle in one step; reload the GUI
@@ -188,6 +190,13 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
+- **0.1.5** — **README-only release.** Compact, bullet-point GPU-usage
+  warning (HW-accel on/off behaviour, hidden-tab pause,
+  `prefers-reduced-motion`) plus the tip that switching off Chrome hardware
+  acceleration and/or Windows animations keeps GPU usage minimal. Version
+  standardised: `package.json` is now the single source of truth — the
+  tarball install example no longer pins a version. No code change from
+  0.1.4.
 - **0.1.4** — **GPU-comfort & software-render mode.** A one-time WebGL
   renderer probe detects when the browser is in software rendering mode
   (hardware acceleration off — SwiftShader / llvmpipe / "Basic Render

@@ -19,18 +19,13 @@ tools, zero dependencies, zero LLM cost.**
 By [Caqtus](https://github.com/Caqtus) · MIT · DSH 0.2.x (web platform)
 
 > [!WARNING]
-> **GPU usage:** the HUD is pure browser-side presentation — **no model
-> calls, no token cost**. During a live run it draws a few small pulse
-> animations (live dot, compaction bar, active-tool icon); with browser
-> **hardware acceleration on** these are GPU-composited and cheap. If the
-> browser runs in **software rendering mode** (hardware acceleration off),
-> the HUD detects it once on load and switches to **fully static rendering**
-> — no animations, no animated layers. It also pauses all animations while
-> the tab is hidden and honors `prefers-reduced-motion`. Either way the
-> strip stays fully readable.
+> **GPU usage:** browser-side only — **no model calls, zero token cost**.
+> - **HW accel on:** the small pulse animations (live dot, compaction bar, tool icon) are GPU-composited and cheap.
+> - **HW accel off:** the HUD detects software rendering on load and switches to **fully static** — no animations.
+> - Also pauses when the tab is hidden; honors `prefers-reduced-motion`.
+> - To minimize GPU usage, switch off **Chrome hardware acceleration** (Settings → System) and/or **Windows animations** (Settings → Accessibility → Visual effects) — either alone is enough.
 >
-> *Tested on:* Windows 10 + Google Chrome — hardware acceleration on and
-> off, verified live in the DSH web GUI (2026-12-09).
+> *Tested on:* Windows 10 + Chrome — HW accel on and off, verified live in the DSH web GUI (2026-12-09).
 
 ## What it does
 

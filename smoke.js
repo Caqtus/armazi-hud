@@ -513,6 +513,22 @@ const s3b = await directRender(subSnap, projections, subProps([], { sessionId: "
 check("min-sub-expired", s3b.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
 	["rhud-cc-subagent rhud-live", "01:05", "🤖"]);
+// S3c. RESET (user spec 2026-12-11 v3): previous run ended 1 s ago (frozen
+// +1:05 held), then a NEW sub-agent launches (fresh catalog createdAt) →
+// the timer must start from 0, NOT resume the previous run's counted time.
+resetHudState();
+exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+const freshProjections = {
+	...projections,
+	subagentCatalog: [
+		{ id: "sub-1", createdAt: Date.now() - 800, mode: "one-shot", label: "researcher" },
+		{ id: "sub-2", createdAt: Date.now() - 20000, mode: "continuable" }
+	]
+};
+const s3c = await directRender(subSnap, freshProjections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-reset", s3c.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "rhud-cc-subagent rhud-live", "×2 +"],
+	["+1:05", "01:05", "🤖"]);
 // S4. EMPTY: no catalog, nothing running → no sub chip at all.
 resetHudState();
 const s4 = await directRender(emptySnapshot, {}, subProps([], { sessionId: "sess-sub" }));

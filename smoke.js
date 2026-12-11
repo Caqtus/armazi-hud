@@ -513,11 +513,12 @@ const s3b = await directRender(subSnap, projections, subProps([], { sessionId: "
 check("min-sub-expired", s3b.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
 	["rhud-cc-subagent rhud-live", "01:05", "🤖"]);
-// S3c. RESET (user spec 2026-12-11 v3): previous run ended 1 s ago (frozen
-// +1:05 held), then a NEW sub-agent launches (fresh catalog createdAt) →
-// the timer must start from 0, NOT resume the previous run's counted time.
+// S3c. RESET (user spec 2026-12-11 v4): previous run's timer already HID
+// (hold expired, endedAt 5 s ago), then a NEW sub-agent launches (fresh
+// catalog createdAt) → the timer must start from 0, NOT resume the hidden
+// run's counted time.
 resetHudState();
-exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } };
 const freshProjections = {
 	...projections,
 	subagentCatalog: [
@@ -529,6 +530,16 @@ const s3c = await directRender(subSnap, freshProjections, subProps(["sub-1"], { 
 check("min-sub-reset", s3c.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "rhud-cc-subagent rhud-live", "×2 +"],
 	["+1:05", "01:05", "🤖"]);
+// S3d. GROUPED CONTINUATION (user spec 2026-12-11 v4): previous run ended
+// 1 s ago (frozen +1:05 still visible within the 3 s hold), then a NEW
+// sub-agent launches → SAME grouped run: the counter keeps counting from
+// the previous anchor (≈ +1:06), no reset to 0.
+resetHudState();
+exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+const s3d = await directRender(subSnap, freshProjections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-group", s3d.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "rhud-cc-subagent rhud-live", "×2 +1:06"],
+	["🤖"]);
 // S4. EMPTY: no catalog, nothing running → no sub chip at all.
 resetHudState();
 const s4 = await directRender(emptySnapshot, {}, subProps([], { sessionId: "sess-sub" }));

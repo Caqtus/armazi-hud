@@ -190,7 +190,8 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
-- **0.1.8** — Timer overhaul: compact `+N` / `+m:ss` format (leading zeros stripped, seconds always two-digit); per-tool-category timers — each category keeps its own counter, a re-call within the 3 s hold resumes it (no reset), and a 2 s visibility floor stops sub-2 s calls from blinking a timer on/off (compaction + sub-agent chips exempt, visible as soon as active). Sub-agent chip: persistent `×N` count + shared run timer (~3 s freeze on end, then timer drops, count stays).
+- **0.1.9** — Sub-agent timer: grouped runs — a new launch within the 3 s hold window continues the shared counter instead of resetting it; a launch after the timer hid starts from 0 (fixes a previous run's time carrying over).
+- **0.1.8** — Timer overhaul: compact `+N` / `+m:ss` format; per-tool-category counters with 3 s hold-resume and a 2 s visibility floor; sub-agent chip keeps a persistent `×N` count with a shared run timer (3 s freeze on end, then timer drops).
 - **0.1.7** — npm README: odometer stats block dropped from the published copy; traffic stats live on GitHub only.
 - **0.1.6** — README changelog rewritten: one short line per version.
 - **0.1.5** — GPU-impact warning block in README: HW-accel on/off behaviour, hidden-tab pause, reduced-motion tip, Windows-animations off-switch tip.

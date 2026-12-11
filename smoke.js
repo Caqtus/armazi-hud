@@ -262,6 +262,7 @@ function resetHudState() {
 	if (c && c.__cp) c.__cp = null;
 	if (c && c.__cpBox) c.__cpBox = null;
 	if (c && c.__subBox) c.__subBox = null; // v2: sub-agent timer box
+	if (c && c.__toolBoxes) c.__toolBoxes = null; // 2026-12-11: per-category tool timer boxes
 }
 
 // ---------------- case A: minimized (default) + full data + live compaction ----------------
@@ -284,8 +285,8 @@ check("min", full.html,
 		"rhud-cc-thinking", "rhud-cc-read", "rhud-cc-edit", "rhud-cc-bash", "rhud-cc-cp",
 		"rhud-has-active", // compaction running → inactive chips are grayed
 		"rhud-dot-live",
-		// live compaction: yellow dot chip with ×N + live mm:ss, other chips sleeping
-		"compacting", 'data-rhud="compacting"', "rhud-sleep", "×1 + 00:12", "rhud-compacting"
+		// live compaction: yellow dot chip with ×N + live +Ns timer, other chips sleeping
+		"compacting", 'data-rhud="compacting"', "rhud-sleep", "×1 +12", "rhud-compacting"
 	],
 	[
 		// expanded-only metrics
@@ -308,12 +309,12 @@ check("min", full.html,
 }
 // A-2: the live run ends (render pair shares __cp on purpose) → count ×1 → ×2
 // and the FINAL elapsed time stays frozen on the chip for the 3s hold window
-// (this render happens inside that window, so it shows "×2 + 00:12").
+// (this render happens inside that window, so it shows "×2 +12").
 const endedSnapshot = { legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: legacySnapshot.legacy.runningCalls } };
 const ended = await directRender(endedSnapshot, projections);
 check("min-hold", ended.html,
-	["rhud-collapsed", "×2 + 00:12", "details", 'data-rhud="toggle"', "rhud-cc-cp", 'data-rhud="compacting"'],
-	["rhud-bar", "compacting…", "rhud-sleep", "×1 +", "hide details"]);
+	["rhud-collapsed", "×2 +12", "details", 'data-rhud="toggle"', "rhud-cc-cp", 'data-rhud="compacting"'],
+	["rhud-bar", "compacting…", "rhud-sleep", "×1 + ", "hide details"]);
 // A-3: more than CP_HOLD_MS have passed (backdate the session's endedAt) →
 // the timer is gone and only the bumped count remains ("×2").
 if (exports._component && exports._component.__cpBox && exports._component.__cpBox.state) exports._component.__cpBox.state.endedAt = Date.now() - 5000;
@@ -328,7 +329,7 @@ const emptySnapshot = { legacy: { nodes: [], partial: null, runningCalls: [] } }
 const empty = await directRender(emptySnapshot, {});
 check("min-empty", empty.html,
 	["rhud-collapsed", "rhud-dot", "×0", "details", 'data-rhud="toggle"', "rhud-cc-thinking", "rhud-cc-cp", 'data-rhud="compaction"'],
-	["rhud-has-active", "rhud-dot-live", "rhud-bar", "×1", "rhud-sleep", "rhud-compacting", "compacting", "×0 +", "00:00", "no tool activity yet", "hide details", "hud.md"]);
+	["rhud-has-active", "rhud-dot-live", "rhud-bar", "×1", "rhud-sleep", "rhud-compacting", "compacting", "×0 + ", "00:00", "no tool activity yet", "hide details", "hud.md"]);
 {
 	const togPos = empty.html.indexOf('data-rhud="toggle"');
 	const lastChipPos = Math.max(empty.html.lastIndexOf('data-rhud="chip-'), empty.html.lastIndexOf('data-rhud="compacting"'));
@@ -365,8 +366,8 @@ check("wide", wide.html,
 		// tool rows: icons + name + count + weight bar
 		"📄", "✏", "⚙", "hud.md", "work/client.js", "+3 −3",
 		"rhud-wb", "rhud-cc-bash", "rhud-cc-read", "rhud-cc-edit", "rhud-cc-compaction",
-		// compaction live: yellow bar + ×N + mm:ss
-		"rhud-bar", "compacting", "×1 + 00:12",
+		// compaction live: yellow bar + ×N + +Ns timer
+		"rhud-bar", "compacting", "×1 +12",
 		"hide details", "rhud-ic-live"
 	],
 	[
@@ -382,7 +383,7 @@ const wideEmpty = await directRender(emptySnapshot, {});
 lsStore.delete("dsh.runtimeHud.open");
 check("wide-empty", wideEmpty.html,
 	["—", "💭", "🗜", "no tool activity yet", "hide details"],
-	["rhud-collapsed", "hud.md", "160.0", "rhud-bar", "×1", "rhud-sleep", "rhud-compacting", "compacting", "×0 +", "00:00", "qwen3.8:27b"]);
+	["rhud-collapsed", "hud.md", "160.0", "rhud-bar", "×1", "rhud-sleep", "rhud-compacting", "compacting", "×0 + ", "00:00", "qwen3.8:27b"]);
 
 // ---------------- case E: live compaction visible ONLY via turnTimings ----------------
 // (Trajectory-view ground truth: a pending entry whose purpose matches
@@ -400,8 +401,8 @@ const ttSnapshot = {
 };
 const ttLive = await directRender(ttSnapshot, projections);
 check("min-turnTimings-live", ttLive.html,
-	["rhud-collapsed", "rhud-chip", "rhud-dot-live", "×1 + 00:05", "rhud-cc-cp", "rhud-compacting", 'data-rhud="compacting"', "rhud-sleep"],
-	["rhud-bar", "compacting…", "🗜", "hide details", "×0 + 00:05"]);
+	["rhud-collapsed", "rhud-chip", "rhud-dot-live", "×1 +5", "rhud-cc-cp", "rhud-compacting", 'data-rhud="compacting"', "rhud-sleep"],
+	["rhud-bar", "compacting…", "🗜", "hide details", "×0 + "]);
 
 // ---------------- case F: live compaction sourced from useTrajectory (PRIMARY) ----------------
 // 2026-10-26 work order: the authoritative live-compaction signal is the
@@ -417,8 +418,8 @@ const trajLive = {
 };
 const cpreqLive = await directRender(legacySnapshot, projections, { useTrajectory: (fn) => fn(trajLive) });
 check("min-cpreq-live", cpreqLive.html,
-	["rhud-collapsed", "rhud-chip", "rhud-dot-live", "×1 + 00:05", "rhud-cc-cp", "rhud-compacting", 'data-rhud="compacting"', "rhud-sleep"],
-	["rhud-bar", "compacting…", "🗜", "hide details", "×0 + 00:05"]);
+	["rhud-collapsed", "rhud-chip", "rhud-dot-live", "×1 +5", "rhud-cc-cp", "rhud-compacting", 'data-rhud="compacting"', "rhud-sleep"],
+	["rhud-bar", "compacting…", "🗜", "hide details", "×0 + "]);
 
 // ---------------- case G: trajectory compaction request already COMPLETED ----------------
 // Same request finished (completedAt = startedAt + 5321, status 'complete'):
@@ -433,7 +434,7 @@ const trajDone = {
 const cpreqDone = await directRender(legacySnapshot, projections, { useTrajectory: (fn) => fn(trajDone) });
 check("min-cpreq-done", cpreqDone.html,
 	["rhud-collapsed", "rhud-chip", "rhud-cc-cp", 'data-rhud="compaction"', "×1", "details", 'data-rhud="toggle"', 'data-rhud="chip-bash"'],
-	["rhud-compacting", 'data-rhud="compacting"', "rhud-sleep", "rhud-bar", "hide details", "×1 +", "00:05"]);
+	["rhud-compacting", 'data-rhud="compacting"', "rhud-sleep", "rhud-bar", "hide details", "×1 + ", "00:05"]);
 
 // ---------------- case H: cross-session bookkeeping isolation (2026-10-27 regression) ----------------
 // User report: a brand-new session showed the previous session's compaction
@@ -444,9 +445,9 @@ check("min-cpreq-done", cpreqDone.html,
 // state on the slot's `sessionId` standard prop — these three renders prove
 // it without touching the state manually:
 //   H1. Session A (legacy snapshot, one compaction node) + live trajectory
-//       request → yellow live chip "×1 + 00:09".
+//       request → yellow live chip "×1 +9".
 //   H2. Same request COMPLETED in session A (exact 5 s duration, inside the
-//       3 s hold window) → frozen "×2 + 00:05" and the box records
+//       3 s hold window) → frozen "×2 +5" and the box records
 //       completed = 1.
 //   H3. A FRESH session B (same browser "tab", no trajectory, empty chat)
 //       must start clean: plain "×0" with none of A's count, timer or sleep
@@ -456,15 +457,15 @@ const cpA_start = Date.now() - 9000;
 const trajA = { requests: [{ purpose: "compaction", startedAt: cpA_start, completedAt: null, status: "running", turn: 1, step: 0, startSeq: 41 }] };
 const h1 = await directRender(legacySnapshot, projections, { useTrajectory: (fn) => fn(trajA), sessionId: "sess-A" });
 check("min-sessA-live", h1.html,
-	["rhud-collapsed", "rhud-dot-live", "×1 + 00:09", 'data-rhud="compacting"', "rhud-compacting"],
-	["rhud-bar", "compacting…", "×0 +", "hide details"]);
+	["rhud-collapsed", "rhud-dot-live", "×1 +9", 'data-rhud="compacting"', "rhud-compacting"],
+	["rhud-bar", "compacting…", "×0 + ", "hide details"]);
 const trajADone = { requests: [{ purpose: "compaction", startedAt: cpA_start, completedAt: cpA_start + 5000, status: "complete", turn: 1, step: 0, startSeq: 41 }] };
 const h2 = await directRender(legacySnapshot, projections, { useTrajectory: (fn) => fn(trajADone), sessionId: "sess-A" });
 // hold/done form: chip stays flagged live (frozen timer) with EXACT final
 // duration; the container's rhud-compacting is gone (run not active)
 check("min-sessA-done", h2.html,
-	["rhud-collapsed", "×2 + 00:05", 'data-rhud="compacting"', "rhud-chip rhud-cc-cp rhud-live"],
-	["rhud-bar", "compacting…", "×1 +", 'data-rhud="compaction"', "hide details"]);
+	["rhud-collapsed", "×2 +5", 'data-rhud="compacting"', "rhud-chip rhud-cc-cp rhud-live"],
+	["rhud-bar", "compacting…", "×1 + ", 'data-rhud="compaction"', "hide details"]);
 const h3 = await directRender(emptySnapshot, {}, { sessionId: "sess-B" });
 check("min-sessB-fresh", h3.html,
 	["rhud-collapsed", "rhud-chip", "rhud-cc-cp", 'data-rhud="compaction"', "×0", "details", 'data-rhud="toggle"'],
@@ -481,11 +482,11 @@ const subProps = (runningIds, extra) => ({
 });
 const subSnap = { legacy: { nodes: [], partial: null, runningCalls: [] } };
 // S1. RUNNING: sub-1 marked running (created ~65 s ago) → shared chip
-// "×2 + 01:0x" with live styling, anchored at the earliest createdAt.
+// "×2 +1:0x" with live styling, anchored at the earliest createdAt.
 resetHudState();
 const s1 = await directRender(subSnap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
 check("min-sub-running", s1.html,
-	["rhud-collapsed", 'data-rhud="subagent"', "×2 + 01:0", "rhud-cc-subagent rhud-live"],
+	["rhud-collapsed", 'data-rhud="subagent"', "×2 +1:0", "rhud-cc-subagent rhud-live"],
 	["🤖", "hide details"]);
 {
 	const n = s1.html.split('data-rhud="subagent"').length - 1;
@@ -499,13 +500,13 @@ const s2 = await directRender(subSnap, projections, subProps([], { sessionId: "s
 check("min-sub-idle", s2.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
 	["rhud-cc-subagent rhud-live", "🤖"]);
-// S3. HOLD: previous run ended 1 s ago (box pre-seeded) → frozen "01:05" +
+// S3. HOLD: previous run ended 1 s ago (box pre-seeded) → frozen "+1:05" +
 // live styling; then past the 3 s hold → timer gone, plain "×2" persists.
 resetHudState();
 exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
 const s3a = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
 check("min-sub-hold", s3a.html,
-	["rhud-collapsed", 'data-rhud="subagent"', "×2 + 01:05", "rhud-cc-subagent rhud-live"],
+	["rhud-collapsed", 'data-rhud="subagent"', "×2 +1:05", "rhud-cc-subagent rhud-live"],
 	["🤖"]);
 exports._component.__subBox.state.endedAt = Date.now() - 5000; // past CP_HOLD_MS
 const s3b = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
@@ -517,6 +518,96 @@ resetHudState();
 const s4 = await directRender(emptySnapshot, {}, subProps([], { sessionId: "sess-sub" }));
 check("min-sub-none", s4.html, ["rhud-collapsed"], ['data-rhud="subagent"']);
 
+// ---------------- case I: per-category tool timers (user spec 2026-12-11) ----------------
+// Compact format: <60 s → "+N" (no leading zero), ≥60 s → "+m:ss" (minutes
+// unpadded, seconds two-digit). One counter per tool category; a call of the
+// SAME category within the 3 s hold resumes the SAME counter (no reset).
+// Helper: extract the HTML segment of one chip (class attr precedes
+// data-rhud in the same tag, so slice back a little).
+function chipSeg(html, chipKey) {
+	const i = html.indexOf('data-rhud="chip-' + chipKey + '"');
+	if (i < 0) return "";
+	return html.slice(Math.max(0, i - 220), i + 320);
+}
+// I1. LIVE but under the 2 s floor: legacySnapshot has a running bash call
+// that JUST became active this render (elapsed ≈ 0) → the bash chip must NOT
+// show a timer yet (no random "+1" blinking). read/write/edit chips (not
+// running) stay plain counts with no timer.
+resetHudState();
+const i1 = await directRender(legacySnapshot, projections);
+{
+	const seg = chipSeg(i1.html, "bash");
+	if (/\+\d/.test(seg)) failures.push({ name: "tool-timer-floor", missing: [], banned: ["timer on a fresh <2s run"] });
+	else console.log("ok    tool-timer-floor   fresh run shows no timer yet");
+	for (const k of ["read", "write", "edit"]) {
+		const rseg = chipSeg(i1.html, k);
+		if (rseg && /\+\d/.test(rseg)) failures.push({ name: "tool-timer-floor", missing: [], banned: ["chip-" + k + " timer while idle"] });
+	}
+}
+// I1b. CROSSING the floor: an active category that has been running 3 s shows
+// the FULL elapsed ("+3", hidden seconds included); one at 1.5 s stays hidden.
+resetHudState();
+exports._component.__toolBoxes = { key: "default", state: { bash: { active: true, startedAt: Date.now() - 3000, finalElapsedMs: null, endedAt: null } } };
+const i1b = await directRender(legacySnapshot, projections);
+{
+	const seg = chipSeg(i1b.html, "bash");
+	if (!seg.includes("+3")) failures.push({ name: "tool-timer-cross", missing: ["+3 after crossing 2 s floor"], banned: [] });
+	else console.log("ok    tool-timer-cross   timer appears at full elapsed (+3)");
+}
+resetHudState();
+exports._component.__toolBoxes = { key: "default", state: { bash: { active: true, startedAt: Date.now() - 1500, finalElapsedMs: null, endedAt: null } } };
+const i1c = await directRender(legacySnapshot, projections);
+{
+	const seg = chipSeg(i1c.html, "bash");
+	if (/\+\d/.test(seg)) failures.push({ name: "tool-timer-cross", missing: [], banned: ["timer at 1.5 s (below floor)"] });
+	else console.log("ok    tool-timer-below   1.5 s run still hidden");
+}
+// I1d. FROZEN under the floor: a run that ended at 1.5 s stays hidden even
+// inside the hold window.
+resetHudState();
+exports._component.__toolBoxes = { key: "default", state: { bash: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 1500 } } };
+const i1d = await directRender({ legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [] } }, projections);
+{
+	const seg = chipSeg(i1d.html, "bash");
+	if (/\+\d/.test(seg)) failures.push({ name: "tool-timer-frozen-floor", missing: [], banned: ["frozen timer under 2 s"] });
+	else console.log("ok    tool-timer-frozen-floor  sub-2 s frozen run stays hidden");
+}
+// I2. HOLD + RESUME: seed the read box as ended 1 s ago with 65 s frozen,
+// then render with NO running calls → frozen "+1:05" on the read chip; then
+// a NEW read call within the hold → the SAME counter resumes (≥ +1:05,
+// never reset to +0).
+resetHudState();
+exports._component.__toolBoxes = { key: "default", state: { read: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } } };
+const i2idle = { legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [] } };
+const i2a = await directRender(i2idle, projections);
+{
+	const seg = chipSeg(i2a.html, "read");
+	if (!seg.includes("+1:05")) failures.push({ name: "tool-timer-hold", missing: ["frozen +1:05 on read chip"], banned: [] });
+	else console.log("ok    tool-timer-hold  frozen +1:05 shown within the 3 s hold");
+}
+// resume: same category (read) starts again within the hold → counter
+// continues from ~65 s (startedAt rebuilt from the frozen elapsed).
+exports._component.__toolBoxes.state.read.endedAt = Date.now() - 500;
+const i2run = { legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [
+	{ callId: "cR", parentCallId: null, name: "read", turn: 3, step: 1, time: Date.now(), subCalls: 0, args: makeArgs({ path: "hud.md" }) }
+] } };
+const i2b = await directRender(i2run, projections);
+{
+	const seg = chipSeg(i2b.html, "read");
+	if (!/\+1:0[5-9]|\+1:1\d/.test(seg)) failures.push({ name: "tool-timer-resume", missing: ["resumed counter ≥ +1:05 (no reset)"], banned: [] });
+	else console.log("ok    tool-timer-resume  same-category call within hold continues the counter");
+}
+// I3. HOLD EXPIRED: ended 5 s ago (> CP_HOLD_MS) → the read chip is a plain
+// count again, no timer text.
+resetHudState();
+exports._component.__toolBoxes = { key: "default", state: { read: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } } };
+const i3 = await directRender(i2idle, projections);
+{
+	const seg = chipSeg(i3.html, "read");
+	if (seg && /\+\d/.test(seg)) failures.push({ name: "tool-timer-expired", missing: [], banned: ["timer after hold expiry"] });
+	else console.log("ok    tool-timer-expired  timer gone after the 3 s hold");
+}
+
 // ---------------- verdict ----------------
 if (failures.length) {
 	for (const f of failures) {
@@ -527,4 +618,3 @@ if (failures.length) {
 } else {
 	console.log("SMOKE OK (" + checkedCount + " cases)");
 }
-// Release history: git tags / GitHub Releases / npm (no version stamped in this file).

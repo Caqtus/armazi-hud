@@ -252,17 +252,19 @@ function check(name, html, mustHave, mustNot) {
 	console.log((missing.length || banned.length ? "FAIL " : "ok   ") + name + " -> " + file);
 }
 
-// The compaction live/ended bookkeeping lives on the component itself
-// (RuntimeHud.__cpBox, keyed by session id) so it survives unmount/remount
-// within one session. Reset it between cases — but NOT between case A's
-// live render and its ended render, which share it on purpose to prove
-// the ×1 → ×2 bump when the run ends.
+// The timer bookkeeping lives on the component itself (RuntimeHud.__cpBoxes /
+// __subBoxes / __toolBoxes — v6: MAPS keyed by session id, so state survives
+// session switches) so it survives unmount/remount and session switches
+// within one page's lifetime. Reset them between cases — but NOT between
+// case A's live render and its ended render, which share state on purpose
+// to prove the ×1 → ×2 bump when the run ends.
 function resetHudState() {
 	const c = exports._component;
 	if (c && c.__cp) c.__cp = null;
-	if (c && c.__cpBox) c.__cpBox = null;
-	if (c && c.__subBox) c.__subBox = null; // v2: sub-agent timer box
-	if (c && c.__toolBoxes) c.__toolBoxes = null; // 2026-12-11: per-category tool timer boxes
+	if (c && c.__cpBoxes) c.__cpBoxes = null; // v6: per-session compaction box map
+	if (c && c.__subBoxes) c.__subBoxes = null; // v2/v6: per-session sub-agent timer box map
+	if (c && c.__toolBoxes) c.__toolBoxes = null; // 2026-12-11: per-category tool timer boxes (v6: keyed map)
+	if (c && c.__boxSeq != null) c.__boxSeq = null;
 }
 
 // ---------------- case A: minimized (default) + full data + live compaction ----------------
@@ -317,7 +319,8 @@ check("min-hold", ended.html,
 	["rhud-bar", "compacting…", "rhud-sleep", "×1 + ", "hide details"]);
 // A-3: more than CP_HOLD_MS have passed (backdate the session's endedAt) →
 // the timer is gone and only the bumped count remains ("×2").
-if (exports._component && exports._component.__cpBox && exports._component.__cpBox.state) exports._component.__cpBox.state.endedAt = Date.now() - 5000;
+const cpBoxEntry = exports._component && exports._component.__cpBoxes && exports._component.__cpBoxes["default"];
+if (cpBoxEntry && cpBoxEntry.state) cpBoxEntry.state.endedAt = Date.now() - 5000;
 const expired = await directRender(endedSnapshot, projections);
 check("min-expired", expired.html,
 	["rhud-collapsed", "rhud-chip", "×2", "details", 'data-rhud="toggle"', "rhud-cc-cp", 'data-rhud="compaction"'],
@@ -481,10 +484,15 @@ const subProps = (runningIds, extra) => ({
 	...(extra || {})
 });
 const subSnap = { legacy: { nodes: [], partial: null, runningCalls: [] } };
-// S1. RUNNING: sub-1 marked running (created ~65 s ago) → shared chip
-// "×2 +1:0x" with live styling, anchored at the earliest createdAt.
+// S1. RUNNING: sub-1 marked running, launched via a subagent call ~65 s ago
+// → shared chip "×2 +1:0x" with live styling, anchored at the LAUNCH call's
+// time (v5 — not the catalog createdAt; the fixture's createdAt matches the
+// launch time so the expected value is unchanged).
 resetHudState();
-const s1 = await directRender(subSnap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+const s1Snap = { legacy: { nodes: [], partial: null, runningCalls: [
+	{ callId: "cS1", parentCallId: null, name: "subagent", turn: 3, step: 1, time: Date.now() - 65000, subCalls: 0, args: null }
+] } };
+const s1 = await directRender(s1Snap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
 check("min-sub-running", s1.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2 +1:0", "rhud-cc-subagent rhud-live"],
 	["🤖", "hide details"]);
@@ -503,12 +511,12 @@ check("min-sub-idle", s2.html,
 // S3. HOLD: previous run ended 1 s ago (box pre-seeded) → frozen "+1:05" +
 // live styling; then past the 3 s hold → timer gone, plain "×2" persists.
 resetHudState();
-exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+exports._component.__subBoxes = { "sid:sess-sub": { state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } } };
 const s3a = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
 check("min-sub-hold", s3a.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2 +1:05", "rhud-cc-subagent rhud-live"],
 	["🤖"]);
-exports._component.__subBox.state.endedAt = Date.now() - 5000; // past CP_HOLD_MS
+exports._component.__subBoxes["sid:sess-sub"].state.endedAt = Date.now() - 5000; // past CP_HOLD_MS
 const s3b = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
 check("min-sub-expired", s3b.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
@@ -518,7 +526,7 @@ check("min-sub-expired", s3b.html,
 // catalog createdAt) → the timer must start from 0, NOT resume the hidden
 // run's counted time.
 resetHudState();
-exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } };
+exports._component.__subBoxes = { "sid:sess-sub": { state: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } } };
 const freshProjections = {
 	...projections,
 	subagentCatalog: [
@@ -535,11 +543,58 @@ check("min-sub-reset", s3c.html,
 // sub-agent launches → SAME grouped run: the counter keeps counting from
 // the previous anchor (≈ +1:06), no reset to 0.
 resetHudState();
-exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+exports._component.__subBoxes = { "sid:sess-sub": { state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } } };
 const s3d = await directRender(subSnap, freshProjections, subProps(["sub-1"], { sessionId: "sess-sub" }));
 check("min-sub-group", s3d.html,
 	["rhud-collapsed", 'data-rhud="subagent"', "rhud-cc-subagent rhud-live", "×2 +1:06"],
 	["🤖"]);
+// S3e. EXISTING AGENT (user spec 2026-12-11 v5 — the bug report): the
+// catalog entry was created 20+ minutes ago (continuable agent) and the
+// previous run's hold already expired, but a NEW call launches it just
+// now → the timer must count from 0 at the LAUNCH moment, never inherit
+// the agent's old createdAt ("+20:xx" was the bug).
+resetHudState();
+exports._component.__subBoxes = { "sid:sess-sub": { state: { active: false, startedAt: null, endedAt: Date.now() - 60000, finalElapsedMs: 125000 } } };
+const oldAgentProjections = {
+	...projections,
+	subagentCatalog: [
+		{ id: "sub-1", createdAt: Date.now() - 20 * 60 * 1000, mode: "continuable", label: "researcher" }
+	]
+};
+const s3eSnap = { legacy: { nodes: [], partial: null, runningCalls: [
+	{ callId: "cS3e", parentCallId: null, name: "subagent", turn: 3, step: 1, time: Date.now(), subCalls: 0, args: null }
+] } };
+const s3e = await directRender(s3eSnap, oldAgentProjections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-existing-agent", s3e.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "rhud-cc-subagent rhud-live", "×1 +"],
+	["+20", "+19", "+2:05", "🤖"]);
+// S5. SESSION SWITCH — STILL RUNNING (user bug 2026-12-11 v6): a sub-agent
+// is RUNNING in sess-sub → the user switches to another session to check
+// what it is doing, then clicks BACK → the timer must KEEP counting from
+// the preserved anchor (≈ +1:0x), never reset to "+0".
+resetHudState();
+const s5a = await directRender(s1Snap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-switch-a", s5a.html, ["×2 +1:0"], ["+0"]);
+const s5b = await directRender(subSnap, {}, subProps([], { sessionId: "sess-other" }));
+check("min-sub-switch-b", s5b.html, ["rhud-collapsed"], ['data-rhud="subagent"']);
+const s5c = await directRender(s1Snap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-switch-c", s5c.html, ["×2 +1:0", "rhud-cc-subagent rhud-live"], ["+0", "🤖"]);
+{
+	const keys = Object.keys(exports._component.__subBoxes || {});
+	if (keys.length !== 2 || keys.indexOf("sid:sess-sub") < 0 || keys.indexOf("sid:sess-other") < 0) {
+		failures.push({ name: "min-sub-switch-c", missing: ["two-session-box-map (found " + JSON.stringify(keys) + ")"], banned: [] });
+	} else console.log("ok    min-sub-switch-c both session boxes preserved in map");
+}
+// S6. SESSION SWITCH — ENDED WHILE AWAY: sub was RUNNING in sess-sub, the
+// user switches away, and on return the sub is NO LONGER running → the
+// timer freezes at the preserved anchor's elapsed (≈ +1:0x, within the
+// 3 s hold) instead of restarting from "+0".
+resetHudState();
+const s6a = await directRender(s1Snap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-switch-d", s6a.html, ["×2 +1:0"], ["+0"]);
+await directRender(subSnap, {}, subProps([], { sessionId: "sess-other" }));
+const s6c = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
+check("min-sub-switch-e", s6c.html, ["×2 +1:0", "rhud-cc-subagent rhud-live"], ["+0", "🤖"]);
 // S4. EMPTY: no catalog, nothing running → no sub chip at all.
 resetHudState();
 const s4 = await directRender(emptySnapshot, {}, subProps([], { sessionId: "sess-sub" }));
@@ -574,7 +629,7 @@ const i1 = await directRender(legacySnapshot, projections);
 // I1b. CROSSING the floor: an active category that has been running 3 s shows
 // the FULL elapsed ("+3", hidden seconds included); one at 1.5 s stays hidden.
 resetHudState();
-exports._component.__toolBoxes = { key: "default", state: { bash: { active: true, startedAt: Date.now() - 3000, finalElapsedMs: null, endedAt: null } } };
+exports._component.__toolBoxes = { default: { state: { bash: { active: true, startedAt: Date.now() - 3000, finalElapsedMs: null, endedAt: null } } } };
 const i1b = await directRender(legacySnapshot, projections);
 {
 	const seg = chipSeg(i1b.html, "bash");
@@ -582,7 +637,7 @@ const i1b = await directRender(legacySnapshot, projections);
 	else console.log("ok    tool-timer-cross   timer appears at full elapsed (+3)");
 }
 resetHudState();
-exports._component.__toolBoxes = { key: "default", state: { bash: { active: true, startedAt: Date.now() - 1500, finalElapsedMs: null, endedAt: null } } };
+exports._component.__toolBoxes = { default: { state: { bash: { active: true, startedAt: Date.now() - 1500, finalElapsedMs: null, endedAt: null } } } };
 const i1c = await directRender(legacySnapshot, projections);
 {
 	const seg = chipSeg(i1c.html, "bash");
@@ -592,7 +647,7 @@ const i1c = await directRender(legacySnapshot, projections);
 // I1d. FROZEN under the floor: a run that ended at 1.5 s stays hidden even
 // inside the hold window.
 resetHudState();
-exports._component.__toolBoxes = { key: "default", state: { bash: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 1500 } } };
+exports._component.__toolBoxes = { default: { state: { bash: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 1500 } } } };
 const i1d = await directRender({ legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [] } }, projections);
 {
 	const seg = chipSeg(i1d.html, "bash");
@@ -604,7 +659,7 @@ const i1d = await directRender({ legacy: { nodes: legacySnapshot.legacy.nodes, p
 // a NEW read call within the hold → the SAME counter resumes (≥ +1:05,
 // never reset to +0).
 resetHudState();
-exports._component.__toolBoxes = { key: "default", state: { read: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } } };
+exports._component.__toolBoxes = { default: { state: { read: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } } } };
 const i2idle = { legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [] } };
 const i2a = await directRender(i2idle, projections);
 {
@@ -614,7 +669,7 @@ const i2a = await directRender(i2idle, projections);
 }
 // resume: same category (read) starts again within the hold → counter
 // continues from ~65 s (startedAt rebuilt from the frozen elapsed).
-exports._component.__toolBoxes.state.read.endedAt = Date.now() - 500;
+exports._component.__toolBoxes.default.state.read.endedAt = Date.now() - 500;
 const i2run = { legacy: { nodes: legacySnapshot.legacy.nodes, partial: null, runningCalls: [
 	{ callId: "cR", parentCallId: null, name: "read", turn: 3, step: 1, time: Date.now(), subCalls: 0, args: makeArgs({ path: "hud.md" }) }
 ] } };
@@ -627,7 +682,7 @@ const i2b = await directRender(i2run, projections);
 // I3. HOLD EXPIRED: ended 5 s ago (> CP_HOLD_MS) → the read chip is a plain
 // count again, no timer text.
 resetHudState();
-exports._component.__toolBoxes = { key: "default", state: { read: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } } };
+exports._component.__toolBoxes = { default: { state: { read: { active: false, startedAt: null, endedAt: Date.now() - 5000, finalElapsedMs: 65000 } } } };
 const i3 = await directRender(i2idle, projections);
 {
 	const seg = chipSeg(i3.html, "read");

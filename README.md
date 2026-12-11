@@ -190,6 +190,7 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
+- **0.1.8** — Sub-agent chip: persistent `×N` count + shared `mm:ss` run timer (spans creation + running; ~3 s freeze on end, then timer drops, count stays).
 - **0.1.7** — npm README: odometer stats block dropped from the published copy; traffic stats live on GitHub only.
 - **0.1.6** — README changelog rewritten: one short line per version.
 - **0.1.5** — GPU-impact warning block in README: HW-accel on/off behaviour, hidden-tab pause, reduced-motion tip, Windows-animations off-switch tip.

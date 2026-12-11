@@ -202,9 +202,10 @@ const projections = {
 		{ content: "Build plugin client", status: "in_progress" },
 		{ content: "Smoke test", status: "pending" }
 	],
+	// v2: createdAt is RELATIVE so the running case can assert a ~01:0x timer
 	subagentCatalog: [
-		{ id: "sub-1", createdAt: 100, mode: "one-shot", label: "researcher" },
-		{ id: "sub-2", createdAt: 200, mode: "continuable" }
+		{ id: "sub-1", createdAt: Date.now() - 65000, mode: "one-shot", label: "researcher" },
+		{ id: "sub-2", createdAt: Date.now() - 20000, mode: "continuable" }
 	]
 };
 
@@ -260,6 +261,7 @@ function resetHudState() {
 	const c = exports._component;
 	if (c && c.__cp) c.__cp = null;
 	if (c && c.__cpBox) c.__cpBox = null;
+	if (c && c.__subBox) c.__subBox = null; // v2: sub-agent timer box
 }
 
 // ---------------- case A: minimized (default) + full data + live compaction ----------------
@@ -355,7 +357,8 @@ check("wide", wide.html,
 		"qwen3.8:27b", "high",
 		"160.0", // tok/s = 96 tokens / 0.6s
 		"42k/131k · 32%", // context pressure
-		"2 · researcher", // subagent catalog
+		"researcher", // subagent metric labels only (v2: the count lives on the chip)
+		'data-rhud="subagent"', // v2: expanded sub chip (×2, no timer — nothing running)
 		"✓ 1", "● 1", "○ 1", "Build plugin client", // todos
 		// thinking detail
 		"Now I will write the plugin file.",
@@ -466,6 +469,53 @@ const h3 = await directRender(emptySnapshot, {}, { sessionId: "sess-B" });
 check("min-sessB-fresh", h3.html,
 	["rhud-collapsed", "rhud-chip", "rhud-cc-cp", 'data-rhud="compaction"', "×0", "details", 'data-rhud="toggle"'],
 	["×1", "×2", "00:05", "rhud-sleep", "compacting", "hide details"]);
+
+// ---------------- v2: sub-agent chip (user spec 2026-12-11) ----------------
+// Running is detected from the framework-standard session-status hooks, which
+// the dock slot receives in every scope. The stubs feed a Map to
+// useSessionStatus and a byId map to useSessions.
+const subProps = (runningIds, extra) => ({
+	useSessionStatus: (fn) => fn(new Map((runningIds || []).map((id) => [id, { running: true }]))),
+	useSessions: (fn) => fn({ byId: {} }),
+	...(extra || {})
+});
+const subSnap = { legacy: { nodes: [], partial: null, runningCalls: [] } };
+// S1. RUNNING: sub-1 marked running (created ~65 s ago) → shared chip
+// "×2 + 01:0x" with live styling, anchored at the earliest createdAt.
+resetHudState();
+const s1 = await directRender(subSnap, projections, subProps(["sub-1"], { sessionId: "sess-sub" }));
+check("min-sub-running", s1.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "×2 + 01:0", "rhud-cc-subagent rhud-live"],
+	["🤖", "hide details"]);
+{
+	const n = s1.html.split('data-rhud="subagent"').length - 1;
+	if (n !== 1) failures.push({ name: "min-sub-running", missing: ["exactly-one-subagent-chip (found " + n + ")"], banned: [] });
+	else console.log("ok    min-sub-running exactly one subagent chip");
+}
+// S2. IDLE-COUNT: catalog present, nothing running → plain "×2", no timer,
+// no live styling on the sub chip.
+resetHudState();
+const s2 = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
+check("min-sub-idle", s2.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
+	["rhud-cc-subagent rhud-live", "🤖"]);
+// S3. HOLD: previous run ended 1 s ago (box pre-seeded) → frozen "01:05" +
+// live styling; then past the 3 s hold → timer gone, plain "×2" persists.
+resetHudState();
+exports._component.__subBox = { key: "sid:sess-sub", state: { active: false, startedAt: null, endedAt: Date.now() - 1000, finalElapsedMs: 65000 } };
+const s3a = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
+check("min-sub-hold", s3a.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "×2 + 01:05", "rhud-cc-subagent rhud-live"],
+	["🤖"]);
+exports._component.__subBox.state.endedAt = Date.now() - 5000; // past CP_HOLD_MS
+const s3b = await directRender(subSnap, projections, subProps([], { sessionId: "sess-sub" }));
+check("min-sub-expired", s3b.html,
+	["rhud-collapsed", 'data-rhud="subagent"', "×2"],
+	["rhud-cc-subagent rhud-live", "01:05", "🤖"]);
+// S4. EMPTY: no catalog, nothing running → no sub chip at all.
+resetHudState();
+const s4 = await directRender(emptySnapshot, {}, subProps([], { sessionId: "sess-sub" }));
+check("min-sub-none", s4.html, ["rhud-collapsed"], ['data-rhud="subagent"']);
 
 // ---------------- verdict ----------------
 if (failures.length) {

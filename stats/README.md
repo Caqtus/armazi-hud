@@ -4,16 +4,16 @@ Last data: `2026-12-12`
 
 ## Totals
 
-**Total clones:** 2,252 (github: 657 · npm: 1,595) · **Repo views:** 432
+**Total clones:** 2,850 (github: 789 · npm: 2,061) · **Repo views:** 468
 
 | metric | total | last 14 days |
 |---|---:|---:|
-| **total clones** (github + npm) | 2,252 | 830 |
-| github views | 432 | 47 |
-| github unique visitors | 54 | 11 |
-| github clones (operations) | 657 | 214 |
-| github unique cloners (people) | 339 | 129 |
-| npm downloads | 1,595 | 616 |
+| **total clones** (github + npm) | 2,850 | 1,428 |
+| github views | 468 | 83 |
+| github unique visitors | 56 | 13 |
+| github clones (operations) | 789 | 346 |
+| github unique cloners (people) | 395 | 185 |
+| npm downloads | 2,061 | 1,082 |
 | stars | 0 | 0 |
 | forks | 0 | 0 |
 | release downloads | 0 | 0 |
@@ -25,8 +25,8 @@ _total clones = github clone/fetch operations + npm package downloads · "operat
 | date | views | unique visitors | clones | unique cloners | npm downloads |
 |---|---:|---:|---:|---:|---:|
 | 2026-12-12 | 0 | 0 | 0 | 0 | 0 |
-| 2026-12-11 | 0 | 0 | 0 | 0 | 0 |
-| 2026-12-10 | 0 | 0 | 0 | 0 | 129 |
+| 2026-12-11 | 29 | 1 | 86 | 33 | 466 |
+| 2026-12-10 | 7 | 1 | 46 | 23 | 129 |
 | 2026-12-09 | 27 | 4 | 55 | 30 | 450 |
 | 2026-12-08 | 1 | 1 | 17 | 9 | 7 |
 | 2026-12-07 | 2 | 1 | 24 | 13 | 2 |
@@ -43,7 +43,7 @@ _total clones = github clone/fetch operations + npm package downloads · "operat
 
 | week of | days | views | unique visitors | clones | unique cloners | npm downloads |
 |---|---:|---:|---:|---:|---:|---:|
-| 2026-12-07 | 6 | 30 | 6 | 96 | 52 | 588 |
+| 2026-12-07 | 6 | 66 | 8 | 228 | 108 | 1054 |
 | 2026-11-30 | 7 | 11 | 3 | 108 | 71 | 27 |
 | 2026-11-23 | 7 | 284 | 11 | 380 | 171 | 34 |
 | 2026-11-16 | 7 | 107 | 34 | 49 | 30 | 206 |

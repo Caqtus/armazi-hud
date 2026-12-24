@@ -190,6 +190,7 @@ Pure CSS + DOM, no runtime dependencies, no network calls, no state written.
 
 ## Changelog
 
+- **0.1.11** — thinking indicator now true per-session (own model only, compaction counts), independent compaction chip, per-type color palette (approval #f85149, new compaction #d29922, todos #9ece6a), todos emoji in expanded view.
 - **0.1.10** — Sub-agent timer: each new call (incl. resumes) counts from its own launch time; the counter now survives session switches instead of resetting.
 - **0.1.9** — Sub-agent timer: grouped runs — a new launch within the 3 s hold window continues the shared counter instead of resetting it; a launch after the timer hid starts from 0 (fixes a previous run's time carrying over).
 - **0.1.8** — Timer overhaul: compact `+N` / `+m:ss` format; per-tool-category counters with 3 s hold-resume and a 2 s visibility floor; sub-agent chip keeps a persistent `×N` count with a shared run timer (3 s freeze on end, then timer drops).

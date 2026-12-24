@@ -690,6 +690,66 @@ const i3 = await directRender(i2idle, projections);
 	else console.log("ok    tool-timer-expired  timer gone after the 3 s hold");
 }
 
+// ---------------- 2026-12-24: thinking truth + palette/emoji (nougat-swirl-38-low) ----------------
+// TT1. A running SUB-AGENT must NOT light the lead session's thinking chip
+// (old bug: thinkingLive = subActive || reasoning-blocks). Sub activity has
+// its own chip; thinking tracks ONLY this session's own model state.
+resetHudState();
+const tt1 = await directRender(s1Snap, projections, subProps(["sub-1"], { sessionId: "sess-tt1" }));
+{
+	const seg = chipSeg(tt1.html, "thinking");
+	if (!seg || /rhud-live|rhud-dot-live/.test(seg)) failures.push({ name: "tt-sub-no-thinking", missing: [], banned: ["thinking lit by subagent activity"] });
+	else console.log("ok    tt-sub-no-thinking  subagent activity does not light the lead thinking chip");
+}
+// TT2. COMPACTING => thinking ON + compaction chip ON (both live together).
+resetHudState();
+const tt2 = await directRender(minLiveSnapshot, projections);
+{
+	const seg = chipSeg(tt2.html, "thinking");
+	if (!seg || !/rhud-live/.test(seg) || !/rhud-dot-live/.test(seg)) failures.push({ name: "tt-compacting-thinking-on", missing: ["thinking chip live during compaction"], banned: [] });
+	else if (!tt2.html.includes('data-rhud="compacting"')) failures.push({ name: "tt-compacting-thinking-on", missing: ["compaction chip live"], banned: [] });
+	else console.log("ok    tt-compacting-thinking-on  compacting lights thinking + compaction chips together");
+}
+// TT3. THINKING-ONLY (own reasoning block, no compaction) => thinking ON,
+// compaction chip OFF (independent indicators, requirement 2).
+resetHudState();
+const thinkOnlySnap = { legacy: { nodes: [], partial: { blocks: [{ kind: "reasoning", text: "weighing the options" }] }, runningCalls: [] } };
+const tt3 = await directRender(thinkOnlySnap, projections);
+{
+	const th = chipSeg(tt3.html, "thinking");
+	const cp = chipSeg(tt3.html, "compaction");
+	if (!th || !/rhud-live/.test(th) || !/rhud-dot-live/.test(th)) failures.push({ name: "tt-thinking-only-on", missing: ["thinking chip live on own reasoning"], banned: [] });
+	else if (!tt3.html.includes('data-rhud="compaction"') || tt3.html.includes('data-rhud="compacting"') || /rhud-live/.test(cp)) failures.push({ name: "tt-thinking-only-on", missing: [], banned: ["compaction chip lit without compaction"] });
+	else console.log("ok    tt-thinking-only-on  own reasoning lights thinking only, compaction chip stays off");
+}
+// TT4. IDLE => both OFF.
+resetHudState();
+const tt4 = await directRender(emptySnapshot, {});
+{
+	const th = chipSeg(tt4.html, "thinking");
+	const cp = chipSeg(tt4.html, "compaction");
+	if (!th || /rhud-live|rhud-dot-live/.test(th) || /rhud-live/.test(cp) || tt4.html.includes('data-rhud="compacting"')) failures.push({ name: "tt-idle-both-off", missing: [], banned: ["live indicator while idle"] });
+	else console.log("ok    tt-idle-both-off  idle session: thinking + compaction chips both off");
+}
+// TT5. PALETTE (source-level): every .rhud-cc-* type color is distinct;
+// approval moved off the duplicate yellow; compaction keeps #e3b341; the new
+// tool-row + todos colors exist and collide with nothing.
+{
+	const cc = [...clientSrc.matchAll(/\.rhud-cc-([a-z]+)\{color:(#[0-9a-fA-F]{6})\}/g)].map((m) => [m[1], m[2].toLowerCase()]);
+	const hexes = cc.map(([, h]) => h);
+	const dup = hexes.filter((h, i) => hexes.indexOf(h) !== i);
+	const want = { thinking: "#ff8fab", read: "#58a6ff", search: "#39c5cf", web: "#a371f7", bash: "#ffa657", edit: "#56d364", subagent: "#f778ba", approval: "#f85149", verify: "#7ee787", other: "#8b949e", compaction: "#d29922", cp: "#e3b341" };
+	const got = Object.fromEntries(cc);
+	const bad = Object.entries(want).filter(([k, v]) => got[k] !== v);
+	if (dup.length || bad.length || !/\.rhud-todos\{color:#9ece6a\}/.test(clientSrc) || hexes.includes("#9ece6a")) {
+		failures.push({ name: "tt-palette", missing: bad.length ? JSON.stringify(bad) : [], banned: dup.length ? ["duplicate colors: " + dup.join(",")] : ["todos color missing or colliding"] });
+	} else console.log("ok    tt-palette  12 chip colors + todos color all distinct, approval recolored, compaction keeps yellow");
+}
+// TT6. EMOJIS: the todos activity gets its own emoji in the EXPANDED view
+// only; the minimized strip stays emoji-free (no 📋 there).
+check("wide-todo-emoji", wide.html, ["📋✓"], []);
+check("min-no-todo-emoji", full.html, ["rhud-chip"], ["📋"]);
+
 // ---------------- verdict ----------------
 if (failures.length) {
 	for (const f of failures) {
